@@ -13,8 +13,35 @@
 <div id="status">Connecting to simulator…</div>
 </aside>
 <section><div class="screen" id="screen"><canvas id="scene"></canvas>
-<div class="bar"><div id="views" class="tabs"><button class="sel">Flight 3D</button><button>Map</button><button>Signals</button><button>Hardware</button></div><div class="spacer"></div><button id="reset" title="Reset camera">⟲</button><button id="expand" title="Expand view">⛶</button></div>
-<div id="models" hidden><select id="model"><option>ESCARGO</option><option>ECHO payload</option></select><select id="form"><option>RD10</option><option>Workshop</option></select></div><div id="tag"><i></i> <span id="source">SYNTHETIC</span> <span id="seed"></span></div>
+<div id="payload" hidden>
+ <div class="assembly">
+  <small id="assemblyLabel"> ECHO &nbsp; / &nbsp; CONCEPT REV B </small>
+  <canvas id="stack" tabindex="0" aria-label="PC/104 assembly. Drag or use arrow keys to rotate. Scroll to zoom."></canvas>
+  <div class="tools"><button id="iso">3D</button><button id="top">Top</button><button id="front">Front</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div>
+ </div>
+ <div class="inspector">
+  <strong id="boardTitle">Loading PC/104…</strong>
+  <div id="mount" hidden>
+   <div class="tools"><button id="focusStack">Focus ECHO</button><select id="form" aria-label="Illustrative tray"><option>RD10</option><option>Workshop</option></select></div>
+   <label>Follow attitude<input type="checkbox" id="follow" checked></label>
+   <small id="tray"></small>
+  </div>
+  <div id="boardPicker"></div>
+  <small id="sampleLabel"></small>
+  <div id="readings"></div>
+  <label for="explode">Separate boards <output id="amount"></output></label>
+  <input type="range" id="explode" min="0" max="100" value="0">
+  <div class="tools"><button data-v="0">Open</button><button data-v="1">Cutaway</button><button data-v="2">Closed</button></div>
+  <label>Copper links<input type="checkbox" id="bridge"></label>
+  <label>5 mm foam<input type="checkbox" id="foam"></label>
+  <p id="partInfo"></p>
+  <small>Reference heat · prelaunch / flight</small>
+  <strong id="heat"></strong>
+  <p>Illustrative layout and heat estimates from ECHO_3D. Verify against KiCad. Display controls do not change simulation parameters.</p>
+ </div>
+</div>
+<div class="bar"><div id="views" class="tabs"><button class="sel">Flight 3D</button><button>Map</button><button>Signals</button><button>Gondola</button><button>PC/104</button></div><div class="spacer"></div><button id="reset" title="Reset camera">⟲</button><button id="expand" title="Expand view">⛶</button></div>
+<div id="tag"><i></i> <span id="source">SYNTHETIC</span> <span id="seed"></span></div>
 <div id="legend">Drag to orbit · Scroll to zoom</div>
 </div>
 <div id="transport"><div class="row"><button id="play" class="primary" aria-label="Play or pause">▶</button><button id="prev">◀</button><button id="next">▶</button><strong id="clock">00:00:00</strong><small id="duration"></small><div class="spacer"></div><small id="epoch"></small><select id="speed"><option>0.5×</option><option selected>1×</option><option>2×</option><option>5×</option></select></div>
@@ -29,4 +56,4 @@
 <dialog id="dialog"><h2>Flight waypoints</h2><p>Time (s), X, Y, height (km), yaw, roll, pitch (°)</p><textarea id="route" spellcheck="false"></textarea><p id="routeMsg">Time starts at zero. Waypoints override the flight settings.</p><div class="row"><button id="import">Import CSV</button><div class="spacer"></div><button id="close">Cancel</button><button id="apply" class="primary">Apply route</button></div></dialog>
 <dialog id="systems"><div class="row"><h2>Mission subsystems</h2><div class="spacer"></div><button id="dismiss">Close</button></div><p>Models and development status · SED working baseline</p><div id="list"></div></dialog>
 <dialog id="stations"><h2>Select a station</h2><select id="station"></select> <button id="observe">Replay</button> <button id="cancelCsv">Cancel</button></dialog>
-<input type="file" id="file" hidden><script src="hardware.js"></script><script src="visual.js"></script><script src="app.js"></script></body></html>
+<input type="file" id="file" hidden><script src="hardware.js"></script><script src="visual.js"></script><script src="payload.js"></script><script src="app.js"></script></body></html>

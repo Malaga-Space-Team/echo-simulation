@@ -48,8 +48,8 @@ class Display(BaseHTTPRequestHandler):
         key=self.path[len(SESSION):]
         last=time.monotonic()
         try:
-            if key in ('','style.css','app.js','hardware.js','visual.js','land.geojson'):
-                path=BASE/'studio'/'assets'/key if key=='land.geojson' else WEB/(key or 'index.html')
+            if key in ('','style.css','app.js','hardware.js','visual.js','payload.js','land.geojson','pc104.json'):
+                path=BASE/'studio'/'assets'/key if key in ('land.geojson','pc104.json') else WEB/(key or 'index.html')
                 return self.send(path.read_bytes(),{'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript'}.get(path.suffix,'application/json'))
             if key=='schema':
                 return self.send(dict(profiles=ex.mission.profiles(),plan=ex.mission.PLAN,fields=ex.FIELDS,presets=ex.PRESETS,methods=list(ex.METHODS),

@@ -93,3 +93,18 @@ CLI evaluates a final history. Studio Replay calls solve repeatedly with growing
 | Different errors | The team generator and Studio presets differ. Use identical input rows. The CLI scores great-circle distance and Studio synthetic runs use a ground chord. |
 
 The historical profiles approximate BEXUS User Manual v8.3 figures 3-8 and 3-9. Headings, noise and antenna behaviour are synthetic. The hardware view is schematic. The map uses public-domain [Natural Earth land polygons](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_land.geojson).
+
+## Inspect the ECHO payload
+
+Open **Gondola** for ESCARGO with the Rev B stack or **PC/104** for the stack alone. Use **Focus ECHO** to inspect the proposed central mount. The 6 mm tray sits on the lower cross rails. Its dimensions and placement are provisional. The miniature flight icon uses a simplified enclosure. Follow attitude applies the replay angles to the inspection camera and is unavailable for CSV. Position and angles follow the interpolated clock. RF, solver and bus readings use the timestamp marked SAMPLE without interpolating across outages. Drag to rotate, scroll to zoom or use the arrow keys with the canvas focused. Use the expand button for a larger workspace. Select a board and scrub the replay timeline. The panel follows the last completed run, including the last seed of a campaign.
+
+| Board | What to check |
+| --- | --- |
+| SDR | Compare RF status and received count across a dropout. Missing samples have no RSSI. |
+| Sensors | Inspect local position, altitude and simulated attitude. CSV replay lacks attitude. |
+| CM5 | Check storage, E-link queue and solver status. Campaigns only evaluate the final observation window. |
+| Power | Compare the system power setting and cumulative energy across runs. |
+
+CSV replay combines imported observations with modelled bus channels. Energy and storage values are system estimates. The PC/104 concept comes from the team's ECHO_3D.html Rev B. Its prelaunch and flight heat figures are fixed design references. Changing the enclosure, foam, copper links or separation affects the view only. Verify placement against KiCad before mechanical integration.
+
+To extend the inspector, register a function in `MODULES` in [mission.py](../studio/mission.py). Return a dictionary of named channels with units and one finite number per frame. Add the module name to the relevant `channels` array in [payload.js](../studio/web/payload.js) (0 Power, 1 CM5, 2 Sensors, 3 SDR). Restart Studio and check the first and last samples and an RF outage. Geometry is loaded on demand from `studio/assets/pc104.json`. Preserve the board group order when revising the model.

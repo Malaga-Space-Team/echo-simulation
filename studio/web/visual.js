@@ -120,7 +120,6 @@ function scenery(w,h,flat){
 function render(pose,idx,now){
  const [c,w,h]=surface($('scene'));if(!w||!h)return;
  const flat=view===1,f=data.frames[idx];
- if(view===3){hardware(c,w,h);return}
  if(view===2){
   let size=(h-108)/3;
   series.forEach((values,j)=>{

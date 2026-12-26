@@ -76,8 +76,7 @@ $('modules').onclick=()=>{
  $('systems').showModal()
 };
 $('dismiss').onclick=()=>$('systems').close();
-$('model').onchange=()=>{hardwareMode=$('model').selectedIndex;targetZoom=1};
-$('form').onchange=()=>workshop=!!$('form').selectedIndex;
+
 function panel(alg){
  document.body.classList.toggle('algorithmView',alg);
  $('overview').classList.toggle('sel',!alg);$('algorithms').classList.toggle('sel',alg);
@@ -131,7 +130,7 @@ function update(force=false){
  $('time').value=pos;$('time').style.setProperty('--progress',100*pos/Math.max(1,data.frames.length-1)+'%');
  $('clock').textContent=clock(pose[0]);
  if(lastIndex!==idx||force){
-  lastIndex=idx;dashboard(idx);$('state').textContent=f[7];$('state').style.color=f[7]==='received'?mint:gold;
+  lastIndex=idx;dashboard(idx);if(view>=3)payloadView.refresh(data,idx);$('state').textContent=f[7];$('state').style.color=f[7]==='received'?mint:gold;
   $('epoch').textContent=(idx+1)+' / '+data.frames.length;
   [...$('stats').children].forEach((tr,i)=>{
    let r=f[7]==='received'&&data.bytime[f[8]]?.[i];tr.lastChild.textContent=!r?'—':r[1]==='candidate'?(r[5]==null?'Unscored':Math.round(r[5])+' m'):r[1]
@@ -140,7 +139,7 @@ function update(force=false){
  const vals=[pose[3].toFixed(2),series[1][idx]?.toFixed(1)??'—',data.config.csv?'—':pose[5].toFixed(1)];
  metrics.forEach(([e,canvas],j)=>{e.textContent=vals[j];spark(canvas,series[j],pos,[mint,blue,gold][j])});
  [...$('angles').children].forEach((e,i)=>e.lastChild.textContent=data.config.csv?'—':pose[4+i].toFixed(1)+'°');
- attitude(pose);render(pose,idx,performance.now())
+ attitude(pose);if(view>=3){payloadView.tick?.(pose);return}render(pose,idx,performance.now())
 }
 let prev=0,lastPaint=0;
 function animate(now){
@@ -155,7 +154,7 @@ function animate(now){
 let drag=null;
 $('scene').onpointerdown=e=>{if(e.button)return;drag=[e.clientX,e.clientY];e.target.setPointerCapture(e.pointerId);if(view===2)seek(e)};
 function seek(e){if(data){play(false);pos=clamp((e.offsetX-75)/(e.target.clientWidth-102),0,1)*(data.frames.length-1)}}
-$('scene').onpointermove=e=>{if(!drag)return;if(!view||view===3){az+=(e.clientX-drag[0])*.45;el=clamp(el+(e.clientY-drag[1])*.35,5,85)}if(view===2)seek(e);drag=[e.clientX,e.clientY]};
+$('scene').onpointermove=e=>{if(!drag)return;if(!view){az+=(e.clientX-drag[0])*.45;el=clamp(el+(e.clientY-drag[1])*.35,5,85)}if(view===2)seek(e);drag=[e.clientX,e.clientY]};
 $('scene').onlostpointercapture=()=>drag=null;
 $('scene').onwheel=e=>{e.preventDefault();targetZoom=clamp(targetZoom*Math.exp(-e.deltaY*.001),.35,6)};
 $('scene').oncontextmenu=e=>{
@@ -165,10 +164,12 @@ $('scene').oncontextmenu=e=>{
  cfg.parameters.east=+x.toFixed(3);cfg.parameters.north=+y.toFixed(3);$('tabs').children[1].click();dirty()
 };
 $('expand').onclick=()=>document.body.classList.toggle('wide');
-$('reset').onclick=()=>{az=-16;el=32;targetZoom=1};
+$('reset').onclick=()=>{if(view>=3)return payloadView.reset();az=-16;el=32;targetZoom=1};
 [...$('views').children].forEach((b,j)=>b.onclick=()=>{
- view=j;$('models').hidden=view!==3;zoom=targetZoom=1;$('scene').animate([{opacity:.4,transform:'scale(1.015)'},{opacity:1,transform:'none'}],{duration:270,easing:'ease-out'});[...$('views').children].forEach(e=>e.classList.toggle('sel',e===b));
- $('legend').textContent=['Drag to orbit · Scroll to zoom','Natural Earth · Right click for TX','Drag to inspect samples','Drag to orbit'][view]
+ $('payload').hidden=j<3;
+ if(j>=3)payloadView.open(data,Math.floor(pos),j===3);
+ view=j;zoom=targetZoom=1;$('scene').animate([{opacity:.4,transform:'scale(1.015)'},{opacity:1,transform:'none'}],{duration:270,easing:'ease-out'});[...$('views').children].forEach(e=>e.classList.toggle('sel',e===b));
+ $('legend').textContent=['Drag to orbit · Scroll to zoom','Natural Earth · Right click for TX','Drag to inspect samples','Illustrative mount','Drag to orbit · Scroll to zoom'][view]
 });
 async function init(){
  schema=await api('schema');options('preset',[...Object.keys(schema.profiles),...Object.keys(schema.presets),'Custom']);$('preset').lastChild.disabled=true;
