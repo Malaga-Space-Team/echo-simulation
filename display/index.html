@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ECHO Studio • Málaga Space Team</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><div class="brand"><svg width="48" height="44" viewBox="0 0 48 44" fill="none" stroke="#52f1d2" stroke-width="2.4"><ellipse cx="22" cy="22" rx="14" ry="14"/><ellipse cx="22" cy="22" rx="23" ry="7" transform="rotate(-38 22 22)"/><circle cx="22" cy="22" r="4" fill="#52f1d2"/></svg>ECHO <small>STUDIO</small></div>
+<span class="mission">BEXUS 40 <b>/</b> MÁLAGA SPACE TEAM</span><div class="spacer"></div><button id="modules">Subsystems</button><button id="csv">CSV replay</button><button id="load">Open</button><button id="save">Save</button><button id="export" disabled>↓ Export run</button></header>
+<main><aside>
+<div class="eyebrow">Experiment setup</div>
+<select id="preset"></select>
+<div class="tabs" id="tabs"></div><div id="fields"></div>
+<div id="options"><label>Track<select id="track"></select></label><label>Radio<select id="radio"></select></label>
+<button id="edit">Edit waypoints ↗</button><details><summary>Positioning modules</summary><div id="methods"></div></details></div>
+<div id="actions"><button id="run" class="primary">▶ Replay</button><button id="batch">Campaign</button><button id="stop" hidden>■ Stop</button></div>
+<div id="status">Connecting to simulator…</div>
+</aside>
+<section><div class="screen" id="screen"><canvas id="scene"></canvas>
+<div class="bar"><div id="views" class="tabs"><button class="sel">Flight 3D</button><button>Map</button><button>Signals</button><button>Hardware</button></div><div class="spacer"></div><button id="reset" title="Reset camera">⟲</button><button id="expand" title="Expand view">⛶</button></div>
+<div id="models" hidden><select id="model"><option>ESCARGO</option><option>ECHO payload</option></select><select id="form"><option>RD10</option><option>Workshop</option></select></div><div id="tag"><i></i> <span id="source">SYNTHETIC</span> <span id="seed"></span></div>
+<div id="legend">Drag to orbit · Scroll to zoom</div>
+</div>
+<div id="transport"><div class="row"><button id="play" class="primary" aria-label="Play or pause">▶</button><button id="prev">◀</button><button id="next">▶</button><strong id="clock">00:00:00</strong><small id="duration"></small><div class="spacer"></div><small id="epoch"></small><select id="speed"><option>0.5×</option><option selected>1×</option><option>2×</option><option>5×</option></select></div>
+<input type="range" min="0" max="1" step="any" value="0" id="time" aria-label="Flight time"></div>
+<div id="results"><div class="row"><div class="tabs"><button class="sel" id="overview">Mission</button><button id="algorithms">Algorithms</button></div><small id="scope"></small></div>
+<div id="summary"></div><table id="comparison" hidden><thead><tr><th>Solver</th><th>Candidates</th><th>Median m</th><th>P95 m</th><th>Host ms</th><th>At cursor</th></tr></thead><tbody id="stats"></tbody></table></div>
+</section>
+<article><div class="row"><div class="eyebrow">Telemetry</div><small id="state"></small></div>
+<div id="metrics"></div>
+<div class="eyebrow">Payload attitude</div><canvas id="attitude"></canvas>
+<div id="angles"></div><div id="notes">Interpolated pose · Sampled RF</div></article></main>
+<dialog id="dialog"><h2>Flight waypoints</h2><p>Time (s), X, Y, height (km), yaw, roll, pitch (°)</p><textarea id="route" spellcheck="false"></textarea><p id="routeMsg">Time starts at zero. Waypoints override the flight settings.</p><div class="row"><button id="import">Import CSV</button><div class="spacer"></div><button id="close">Cancel</button><button id="apply" class="primary">Apply route</button></div></dialog>
+<dialog id="systems"><div class="row"><h2>Mission subsystems</h2><div class="spacer"></div><button id="dismiss">Close</button></div><p>Models and development status · SED working baseline</p><div id="list"></div></dialog>
+<dialog id="stations"><h2>Select a station</h2><select id="station"></select> <button id="observe">Replay</button> <button id="cancelCsv">Cancel</button></dialog>
+<input type="file" id="file" hidden><script src="hardware.js"></script><script src="visual.js"></script><script src="app.js"></script></body></html>

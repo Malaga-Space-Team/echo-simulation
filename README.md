@@ -1,3 +1,67 @@
 # ECHO Simulation
 
-This repository is for the simulations of ECHO an experiment that is going to fly in BEXUS cycle 18.
+Málaga Space Team · REXUS/BEXUS cycle 18. Simulate a balloon flight, generate VDL2 observations and compare localisation methods on common inputs.
+
+## First run
+
+From the repository root, use Python 3.11 or later. Tested on Windows with Python 3.13.
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m scripts.simulate --seed 42 --stations ECHO_Esrange --out runs/first
+python -m studio.display
+```
+
+On Linux or macOS activate with `source .venv/bin/activate`. If PowerShell blocks activation, use `.venv\Scripts\python.exe` instead of `python`. Windows users can also run **Start-Studio.cmd**.
+
+In Studio select **CSV replay** and open `runs/first/replay.csv`. The built-in Studio presets are a separate engineering model. Use replay to inspect the actual team-generated RSSI and GNSS. Full phase and attitude data remain in the station NPZ files. No internet or KubOS service is needed to run Studio.
+
+## Where work belongs
+
+| Path | Responsibility |
+| --- | --- |
+| [utils/](utils/) | Shared trajectory, geodesy, station and sensor models |
+| [data/](data/) | Common input catalogue |
+| [notebooks/example.ipynb](notebooks/example.ipynb) | Original walkthrough and exploratory analysis |
+| [algorithms/](algorithms/) | One independent solver entry point per method |
+| [scripts/simulate.py](scripts/simulate.py) | Shared CLI for the team sensor model, scoring and export |
+| [studio/](studio/) and [display/](display/) | Offline simulator backend and browser interface |
+| [tests/](tests/) | Regression and integration tests |
+| runs/ | Local output only, ignored by Git |
+
+## Add a method
+
+1. Create your own feature branch from the team's integration branch.
+2. Copy [examples/solver_template.py](examples/solver_template.py) to `algorithms/aoa_solver.py` (replace aoa with your method). Use another module for helper code. No shared registry edit is needed.
+3. Implement `solve(measurements)` and return [Estimate](algorithms/api.py). Keep plotting, file I/O and truth outside the solver.
+4. Run `python -m scripts.simulate --methods ls wls aoa --seed 42 --out runs/comparison`. Omit --stations for ECHO plus the entire catalogue. Use a new output directory per run. See `python -m scripts.simulate --help` for discovered methods.
+5. Add `tests/test_aoa.py`, run `python -m unittest discover -v` and open a PR for your method.
+
+For a method using only time, RSSI and GNSS, set the module-level literal `STUDIO = True` and restart Studio. It will appear under Positioning modules. Methods that need phase or IMU should use the CLI until Studio supports those channels. Studio's built-in LS and WLS also report fitted signal level. Both paths use [the same RSSI fit](algorithms/rssi_core.py).
+
+## Measurement contract
+
+The CLI passes read-only NumPy arrays for one station, ordered by decoded frame time. Values come from [simulate_measurements](utils/sensors.py). No reference coordinates or transmitter power are passed.
+
+| Columns | Units |
+| --- | --- |
+| t | Mission seconds |
+| ball_lat, ball_lon, ball_alt | WGS84 degrees and metres |
+| rssi_dbm, sigma_db | Received power in dBm and assumed RSSI standard deviation in dB |
+| dphi_rad | Wrapped inter-channel phase in radians, CLI only |
+| roll, pitch, yaw | Degrees, CLI only |
+
+Return `Estimate("candidate", latitude_deg, longitude_deg)` or a reason such as `Estimate("ambiguous")`. Empty histories are marked no_data by the CLI. This is a per-station batch contract. Streaming methods may process each history in order. Never share state between stations.
+
+## Interpreting a run
+
+- config.json records the seed, stations and generator settings. It contains reference data for analysis.
+- station_NNN.npz stores measurements and the station name. Load with `numpy.load(path, allow_pickle=False)`.
+- replay.csv contains the seven columns supported by Studio. No truth is embedded.
+- results.csv records candidate status, elapsed host time and great-circle error in metres using utils.geo. Rejections have no error. Studio uses a ground chord for its synthetic presets. Compare methods within the same evaluation pipeline.
+
+The current team noise model gives every frame the same sigma. LS and WLS then agree by construction. The original RSSI search assumes zero station height and a regional grid centred near 68°N, 21°E. Some catalogue stations lie outside it. Check edge and ambiguous outcomes and coverage before comparing errors. Host timings include cache effects and are not flight benchmarks.
+
+See [the Studio guide](docs/mission.md) for flight profiles, hardware assumptions, mission budgets and subsystem extensions. Use only reviewed code. The nominal RSSI fixture remains available in examples/calibrated-00.csv for reproducibility.
