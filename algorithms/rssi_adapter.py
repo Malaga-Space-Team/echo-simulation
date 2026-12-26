@@ -9,8 +9,8 @@ def observations(m):
             for row in zip(*(m[k] for k in keys), strict=True)]
 
 
-def solve_rssi(m, *, weighted):
-    status, point, _ = rssi_core.fit(observations(m), weighted)
+def solve_rssi(m, *, weights):
+    status, point, _ = rssi_core.fit_weights(observations(m), weights(m["sigma_db"]))
     if point is None:
         return Estimate(status)
     return Estimate(status, *rssi_core.geo(*point))

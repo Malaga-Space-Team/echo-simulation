@@ -5,7 +5,7 @@ from pathlib import Path
 from . import experiment as ex
 
 BASE=ex.echo.BASE
-WEB=BASE/'display'
+WEB=BASE/'studio'/'web'
 SESSION='/'+secrets.token_urlsafe(24)+'/'
 last=time.monotonic()
 job=None
@@ -49,7 +49,7 @@ class Display(BaseHTTPRequestHandler):
         last=time.monotonic()
         try:
             if key in ('','style.css','app.js','hardware.js','visual.js','land.geojson'):
-                path=BASE/'assets'/key if key=='land.geojson' else WEB/(key or 'index.html')
+                path=BASE/'studio'/'assets'/key if key=='land.geojson' else WEB/(key or 'index.html')
                 return self.send(path.read_bytes(),{'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript'}.get(path.suffix,'application/json'))
             if key=='schema':
                 return self.send(dict(profiles=ex.mission.profiles(),plan=ex.mission.PLAN,fields=ex.FIELDS,presets=ex.PRESETS,methods=list(ex.METHODS),

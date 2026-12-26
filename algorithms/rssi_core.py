@@ -1,7 +1,7 @@
 """ECHO offline reference. Standard library only. Angles in degrees, lengths in m."""
-import argparse, csv, json, random, statistics, time, sys, platform
+import csv, time
 from pathlib import Path
-from math import sin, cos, radians, sqrt, log10, dist, isfinite, pi, ceil
+from math import sin, cos, radians, sqrt, log10, dist, isfinite
 from functools import lru_cache
 
 BASE = Path(__file__).resolve().parents[1]
@@ -20,43 +20,6 @@ def geo(x,y):
 
 def ground(q):
     return xyz(*geo(*q),0)
-
-def flight(t, straight=False, height=27000, dwell=5400, drift=240000):
-    up = height/5
-    u = t/(up+dwell+1800)
-    if t<up:
-        h,phase = 5*t,'ascent'
-    elif t<up+dwell:
-        h,phase = height+180*sin(6*pi*(t-up)/dwell),'float'
-    else:
-        v = max(0,1-(t-up-dwell)/1800)
-        h,phase = 13500*v+(height-13500)*v*v,'descent'
-    return (*geo(drift*u,0 if straight else 32000*sin(2*pi*u)),h,phase)
-
-def simulate(case,seed):
-    rng = random.Random(seed)
-    truth = (73500, -18500)
-    rows = []
-    for i,t in enumerate(range(0,12601,120)):
-        lat,lon,h,phase = flight(t,case=='straight')
-        r = dist(xyz(lat,lon,h),ground(truth))
-        # Smooth Earth obstruction approximation. No refraction.
-        if r>sqrt(2*6371000*h+h*h):
-            continue
-        sigma = 4 if i%3==0 else 1
-        yaw = (t*1.17)%360
-        roll = 10*sin(t/47)
-        gain = 0
-        n = 2.
-        if case=='mismatch':
-            if rng.random()<.2:
-                continue
-            gain = 2*cos(radians(yaw))*cos(radians(roll))
-            n = 2.25
-        db = -60-10*n*log10(r/1000)+gain+rng.gauss(0,sigma)
-        reported = (5-sigma if case=='inverted' else sigma)
-        rows.append(('S1',t,lat,lon,h,round(db),reported))
-    return rows,truth
 
 def load_rows(path):
     groups = {}
@@ -84,13 +47,21 @@ def losses(q,poses):
     p = ground(q)
     return [20*log10(max(dist(p,r),1)/1000) for r in poses]
 
-def fit(rows,weighted):
+def fit(rows, weighted):
+    """Fit the position and reference level using a profiled grid search."""
+    from . import ls_solver, wls_solver
+    method = wls_solver if weighted else ls_solver
+    return fit_weights(rows, method.weights([r[6] for r in rows]))
+
+
+def fit_weights(rows, w):
     if len(rows)<8:
         return 'warmup',None,None
     if max(r[2] for r in rows)-min(r[2] for r in rows)<1e-6 or max(r[3] for r in rows)-min(r[3] for r in rows)<1e-6:
         return 'axis_track',None,None
     poses = tuple(xyz(*r[2:5]) for r in rows)
-    w = [1/max(.5,r[6])**2 if weighted else 1 for r in rows]
+    if len(w) != len(rows) or not all(isfinite(x) and x > 0 for x in w):
+        raise ValueError("Expected one positive finite weight per observation")
     sw = sum(w)
     rss = [r[5] for r in rows]
     def score(q,L):
@@ -131,51 +102,3 @@ def replay(groups,window=0):
                 yield [station,part[-1][1],len(part),name,status,*(geo(*q) if q else ('','')),p0,ms,cpu]
 
 HEADER='station end_s samples method status lat_deg lon_deg level_db wall_ms cpu_ms'.split()
-
-def experiment(out):
-    out.mkdir(parents=True,exist_ok=False)
-    summary={}
-    with (out/'results.csv').open('w',newline='') as f:
-        writer=csv.writer(f)
-        writer.writerow(['case','seed',*HEADER,'error_m'])
-        for case in ('calibrated','inverted','mismatch','straight'):
-            stats={'LS':[],'WLS':[]}
-            counts={}
-            pairs=[]
-            for seed in range(40):
-                rows,q=simulate(case,seed)
-                path=out/f'{case}-{seed:02}.csv'
-                with path.open('w',newline='') as h:
-                    c=csv.writer(h)
-                    c.writerow(FIELDS)
-                    c.writerows(rows)
-                pair=[]
-                for result in replay(load_rows(path)):
-                    method,status=result[3:5]
-                    err=None
-                    if status=='candidate':
-                        err=dist(xyz(*result[5:7],0),ground(q))
-                        stats[method].append(err)
-                    counts[method+'_'+status]=counts.get(method+'_'+status,0)+1
-                    writer.writerow([case,seed,*result,err])
-                    pair.append(err)
-                if None not in pair:
-                    pairs.append(pair)
-            metrics={k:[round(statistics.median(v)),round(sorted(v)[ceil(.95*len(v))-1])] for k,v in stats.items() if v}
-            summary[case]=dict(samples_last_seed=len(rows),median_p95_m=metrics,status=counts,paired=len(pairs),wins=sum(b<a for a,b in pairs))
-            print(case,summary[case])
-    (out/'summary.json').write_text(json.dumps(dict(python=sys.version,host=platform.platform(),cases=summary),indent=2))
-
-if __name__=='__main__':
-    parser=argparse.ArgumentParser()
-    parser.add_argument('path',type=Path,help='New run folder or existing observation CSV')
-    parser.add_argument('--window',type=int,default=0,help='Positive sample count for per-frame replay')
-    args=parser.parse_args()
-    if args.window<0:
-        parser.error('Invalid window')
-    if args.path.is_file():
-        c=csv.writer(sys.stdout,lineterminator='\n')
-        c.writerow(HEADER)
-        c.writerows(replay(load_rows(args.path),args.window))
-    else:
-        experiment(args.path)

@@ -210,8 +210,8 @@ def save(path,data):
         for folder in ('studio', 'algorithms'):
             for path in sorted((echo.BASE / folder).glob('*.py')):
                 z.write(path, path.relative_to(echo.BASE))
-        for path in sorted((echo.BASE / 'display').glob('*')):
+        for path in sorted((echo.BASE / 'studio' / 'web').glob('*')):
             if path.suffix in ('.html', '.css', '.js'):
                 z.write(path, path.relative_to(echo.BASE))
-        for file in ('assets/land.geojson','docs/mission.md','Start-Studio.cmd','requirements.txt'):
+        for file in ('studio/assets/land.geojson','docs/mission.md','Start-Studio.cmd','requirements.txt'):
             z.write(echo.BASE / file, file)

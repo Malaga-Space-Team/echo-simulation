@@ -2,6 +2,7 @@ import unittest, queue, threading, tempfile, zipfile, json
 from pathlib import Path
 from studio import experiment as e
 from studio import mission
+from scripts import reference
 
 class Checks(unittest.TestCase):
     def run_model(self,cfg):
@@ -43,7 +44,7 @@ class Checks(unittest.TestCase):
             e.save(out,d)
             with zipfile.ZipFile(out) as z:
                 self.assertIsNone(z.testzip())
-                for key in ['studio/mission.py','studio/display.py','display/hardware.js','subsystems.json']:
+                for key in ['studio/mission.py','studio/display.py','studio/web/hardware.js','studio/assets/land.geojson','subsystems.json']:
                     self.assertIn(key,z.namelist())
                 self.assertEqual(json.loads(z.read('subsystems.json')),d['systems'])
 
@@ -52,7 +53,7 @@ class Checks(unittest.TestCase):
         self.assertEqual(e.validate(old),e.DEFAULT)
         for label,case in zip(e.PRESETS,['calibrated','inverted','mismatch','straight']):
             rows=e.scenario(e.DEFAULT|e.PRESETS[label],'Analytic','Log distance')[1]
-            ref=e.echo.simulate(case,0)[0]
+            ref=reference.simulate(case,0)[0]
             self.assertEqual(len(rows),len(ref))
             for a,b in zip(rows,ref):
                 for i,j in zip(a[1:],b[1:]): self.assertAlmostEqual(i,j,6)

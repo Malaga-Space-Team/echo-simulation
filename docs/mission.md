@@ -25,7 +25,7 @@ Workshop slides 21 and 32 supply 19.2 W including margin, 64.72 kbit per two-cha
 
 ## Integration contracts
 
-The frontend lives under display/. Python studio/display.py handles local requests. studio/experiment.py owns replay, schema and export. studio/mission.py owns flight references, budgets and the implementation plan. algorithms/rssi_core.py contains the original solvers.
+The frontend lives under studio/web/. Python studio/display.py handles local requests. studio/experiment.py owns replay, schema and export. studio/mission.py owns flight references, budgets and the implementation plan. algorithms/rssi_core.py contains the original solvers.
 
 Use reviewed functions in studio/extensions.py. Restart after editing Python. register(methods,tracks,radios) adds algorithms, flight profiles and propagation models. A solver receives immutable synchronised observation rows, returning (status, point_xy_m, fitted_level_db). A successful status is candidate. A track returns x, y, h in km and yaw, roll, pitch in degrees given parameters, seconds and duration. A radio function returns mean RSSI in dB given parameters, pose and distance in metres.
 
