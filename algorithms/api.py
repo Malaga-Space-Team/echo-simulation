@@ -10,8 +10,11 @@ class Estimate:
     status: str
     lat: float | None = None
     lon: float | None = None
+    level_db: float | None = None
 
     def __post_init__(self):
+        if self.level_db is not None and not isfinite(self.level_db):
+            raise ValueError("Non-finite reference level")
         if not self.status:
             raise ValueError("A status is required")
         if self.status == "candidate":

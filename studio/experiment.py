@@ -1,5 +1,5 @@
 """Scenario schema, deterministic generators and experiment runner, independent of Tk."""
-import csv, io, json, math, random, statistics, time, html
+import csv, io, json, math, random, statistics, time
 from bisect import bisect_right
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
@@ -63,9 +63,7 @@ def position(p,t,total):
 def signal(p,pose,d):
     return p['level']+p['bias']-10*p['n']*log10(max(d,1)/1000)+p['gain']*cos(radians(pose[3]))*cos(radians(pose[4]))
 
-def ls(rows): return echo.fit(rows,False)
-def wls(rows): return echo.fit(rows,True)
-METHODS={'LS':ls,'WLS':wls}
+METHODS={}
 TRACKS={'Analytic':position}
 RADIOS={'Log distance':signal}
 from . import extensions, plugins
@@ -182,23 +180,9 @@ def summary(data):
                round(statistics.median(x[-1] for x in r),3) if r else '—']
 
 def save(path,data):
-    kind='Recorded input. No reference coordinates.' if data['config'].get('csv') else 'Synthetic observations only.'
     config=json.dumps(data['config'],indent=2)
-    header=['Solver','Candidates','Attempts','Median m','P95 m','Median host ms']
-    table=''.join('<tr>'+''.join('<td>'+html.escape(str(x))+'</td>' for x in row)+'</tr>'
-                  for row in [header,*summary(data)])
-    mode='Last received epoch per seed' if data['batch'] else 'All received epochs of one track'
-    report=f"""<!doctype html><meta charset="utf-8"><title>ECHO run</title>
-    <style>body{{font:16px system-ui;color:#123048;max-width:850px;margin:6% auto}}
-    td{{padding:12px;border-bottom:1px solid #ccc}}tr:first-child{{background:#c9f3eb}}</style>
-    <h1>ECHO / Experiment record</h1><p>{mode}. {kind}</p>
-    <table>{table}</table><p>Ground chord error conditional on candidates. Nearest-rank P95.
-    Wall time includes cache effects. No flight qualification. Track and observations files describe
-    seed {data['seed']} only. Regenerate other seeds using the scenario and supplied source.</p>
-    <h2>Configuration</h2><pre>{html.escape(json.dumps({k:v for k,v in data['config'].items() if k!='csv'},indent=2))}</pre>"""
     with ZipFile(path,'x',ZIP_DEFLATED) as z:
         z.writestr('scenario.json',config)
-        z.writestr('report.html',report)
         for name,fields,rows in [
             ('estimates','seed time_s received method status x_km y_km level_db error_m wall_ms'.split(),data['records']),
             ('observations',echo.FIELDS,data['rows']),
@@ -213,5 +197,5 @@ def save(path,data):
         for path in sorted((echo.BASE / 'studio' / 'web').glob('*')):
             if path.suffix in ('.html', '.css', '.js'):
                 z.write(path, path.relative_to(echo.BASE))
-        for file in ('studio/assets/land.geojson','docs/mission.md','Start-Studio.cmd','requirements.txt'):
+        for file in ('studio/assets/land.geojson','docs/guide.md','Start-Studio.cmd','requirements.txt'):
             z.write(echo.BASE / file, file)

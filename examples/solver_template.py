@@ -1,8 +1,8 @@
 """Copy to algorithms/<name>_solver.py and replace solve()."""
 from algorithms.api import Estimate
 
-# Set to True only if your method works with RSSI, time and GNSS alone.
-STUDIO = False
+# Set False for phase or attitude inputs. See docs/guide.md.
+STUDIO = True
 
 
 def solve(measurements):

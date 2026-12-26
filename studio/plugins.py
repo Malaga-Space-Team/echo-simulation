@@ -38,12 +38,23 @@ def adapt(solver):
             return fix.status, None, None
         x = (fix.lon - rssi_core.LON) * 111500 * math.cos(math.radians(rssi_core.LAT))
         y = (fix.lat - rssi_core.LAT) * 111500
-        return fix.status, (x, y), None
+        return fix.status, (x, y), fix.level_db
     return run
 
 
+def display_name(name):
+    # Preserve the labels used in existing saved scenarios.
+    return name.upper() if name in ("ls", "wls") else name
+
+
 def register(methods):
+    from functools import lru_cache
+
+    @lru_cache(maxsize=None)
+    def selected(key):
+        return adapt(api.load(key))
+
     for name in studio_names():
         def lazy(rows, key=name):
-            return adapt(api.load(key))(rows)
-        methods[name] = lazy
+            return selected(key)(rows)
+        methods[display_name(name)] = lazy

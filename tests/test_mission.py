@@ -44,6 +44,7 @@ class Checks(unittest.TestCase):
             e.save(out,d)
             with zipfile.ZipFile(out) as z:
                 self.assertIsNone(z.testzip())
+                self.assertNotIn("report.html", z.namelist())
                 for key in ['studio/mission.py','studio/display.py','studio/web/hardware.js','studio/assets/land.geojson','subsystems.json']:
                     self.assertIn(key,z.namelist())
                 self.assertEqual(json.loads(z.read('subsystems.json')),d['systems'])

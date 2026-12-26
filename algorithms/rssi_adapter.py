@@ -10,7 +10,7 @@ def observations(m):
 
 
 def solve_rssi(m, *, weights):
-    status, point, _ = rssi_core.fit_weights(observations(m), weights(m["sigma_db"]))
+    status, point, level = rssi_core.fit_weights(observations(m), weights(m["sigma_db"]))
     if point is None:
         return Estimate(status)
-    return Estimate(status, *rssi_core.geo(*point))
+    return Estimate(status, *rssi_core.geo(*point), level_db=level)

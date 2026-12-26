@@ -20,7 +20,7 @@ function defaults(){
  const parameters=Object.fromEntries(Object.values(schema.fields).flat().map(([k,l,v])=>[k,v]));
  let name=$('preset').value,profile=schema.profiles[name];
  Object.assign(parameters,profile?.parameters||schema.presets[name]);
- cfg={schema:1,parameters,profile:name,descent:profile?.descent,route:profile?.route||schema.route,track:profile?'BX profile':'Analytic',radio:'Log distance',methods:schema.methods.slice(0,2)};sync()
+ cfg={schema:1,parameters,profile:name,descent:profile?.descent,route:profile?.route||schema.route,track:profile?'BX profile':'Analytic',radio:'Log distance',methods:schema.methods.filter(k=>['LS','WLS'].includes(k))};sync()
 }
 function sync(){
  edit();
